@@ -398,6 +398,8 @@ function App() {
   const currentFormConfig = FORMS_CONFIG[currentTab.id] ?? null
   const isFormConnected = Boolean(currentFormConfig)
   const currentFormUrl = currentFormConfig?.formUrl ?? ''
+  const isUnderDevelopment =
+    currentTab.id === 'ftc-pipeline' || currentTab.id === 'rrpl-visit'
   const currentMappedTableData = useMemo(
     () =>
       buildMappedTableData(
@@ -527,19 +529,15 @@ function App() {
     let processed = 0
     let failed = 0
     let lastError = ''
+    let stoppedEarly = false
 
     for (let i = 0; i < rows.length; i += 1) {
       if (cancelUploadRef.current) break
 
-      try {
-        const result = await submitFormRecord(formConfig, rows[i])
-        if (!result.ok) {
-          failed += 1
-          lastError = result.error ?? `Row ${i + 1} failed`
-        }
-      } catch (err) {
+      const result = await submitFormRecord(formConfig, rows[i])
+      if (!result.ok) {
         failed += 1
-        lastError = err instanceof Error ? err.message : `Row ${i + 1} network error`
+        lastError = result.error ?? `Row ${i + 1} failed`
       }
 
       processed += 1
@@ -551,12 +549,21 @@ function App() {
       if (lastError) {
         setUploadErrorByTab((prev) => ({ ...prev, [tabId]: lastError }))
       }
+
+      if (!result.ok && result.fatal) {
+        stoppedEarly = true
+        break
+      }
+
+      if (!result.ok && result.status === 429) {
+        await new Promise((resolve) => setTimeout(resolve, 800))
+      }
     }
 
     setSubmittingTabId(null)
     if (!cancelUploadRef.current) {
-      setCompletedByTab((prev) => ({ ...prev, [tabId]: true }))
-      if (failed < processed) {
+      setCompletedByTab((prev) => ({ ...prev, [tabId]: !stoppedEarly }))
+      if (!stoppedEarly && failed < processed) {
         playCompletionTone()
       }
     }
@@ -638,8 +645,45 @@ function App() {
         id={`panel-${currentTab.id}`}
         role="tabpanel"
         aria-labelledby={`tab-${currentTab.id}`}
-        className="tab-panel"
+        className={`tab-panel${isUnderDevelopment ? ' is-locked' : ''}`}
       >
+        {isUnderDevelopment && (
+          <div
+            className="under-dev-overlay animate-enter"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="under-dev-card">
+              <div className="under-dev-icon" aria-hidden="true">
+                <svg
+                  width="28"
+                  height="28"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+              </div>
+              <h2 className="under-dev-title">{currentTab.label}</h2>
+              <p className="under-dev-message">
+                Under development &mdash; it will be available as soon as possible.
+              </p>
+              <button
+                type="button"
+                className="under-dev-btn"
+                onClick={() => setActiveTab('ftc-calling-data')}
+              >
+                Go to FTC Calling Data
+              </button>
+            </div>
+          </div>
+        )}
+
         <div key={currentTab.id} className="panel-container animate-enter">
           <header className="panel-header">
             <div className="panel-header-left">

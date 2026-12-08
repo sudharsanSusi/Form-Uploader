@@ -193,6 +193,7 @@
 }
 
 .tab-panel {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   height: 100%;
@@ -202,10 +203,105 @@
   flex-direction: column;
   align-items: center;
 
+  &.is-locked {
+    overflow: hidden;
+  }
+
   @media (max-width: 768px) {
     flex: 1 1 auto;
     height: auto;
     overflow-y: visible;
+
+    &.is-locked {
+      min-height: 75svh;
+      overflow: hidden;
+    }
+  }
+}
+
+.under-dev-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(224, 231, 255, 0.58);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.under-dev-card {
+  width: 100%;
+  max-width: 440px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 22px;
+  padding: 32px 28px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.under-dev-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.under-dev-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.under-dev-message {
+  font-size: 15px;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.under-dev-btn {
+  appearance: none;
+  margin-top: 8px;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 20px;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.28);
+  transition: background-color 0.2s, box-shadow 0.2s, transform 0.15s;
+
+  &:hover {
+    background: linear-gradient(135deg, #4f46e5, #4338ca);
+    box-shadow: 0 10px 24px rgba(79, 70, 229, 0.36);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 }
 

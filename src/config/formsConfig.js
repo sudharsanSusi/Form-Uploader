@@ -24,45 +24,111 @@ export const FORMS_CONFIG = {
   'rrpl-visit': null,
 }
 
+const REQUEST_TIMEOUT_MS = 15000
+
+const HTTP_ERROR_MESSAGES = {
+  400: '400 Bad Request — Invalid form payload or field format.',
+  401: '401 Unauthorized — Session expired or invalid verification token.',
+  403: '403 Forbidden — Access denied or verification token expired.',
+  404: '404 Not Found — Form API endpoint was not found.',
+  408: '408 Request Timeout — Server took too long to respond.',
+  429: '429 Too Many Requests — Rate limited by server. Please retry shortly.',
+}
+
+function formatHttpError(status, detailText) {
+  const baseMessage =
+    HTTP_ERROR_MESSAGES[status] ??
+    (status >= 500
+      ? `${status} Server Error — Form server is temporarily unavailable.`
+      : `HTTP ${status} — Request failed.`)
+
+  if (!detailText) return baseMessage
+  return `${baseMessage} (${detailText.slice(0, 120)})`
+}
+
 export async function submitFormRecord(formConfig, rowValues) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return {
+      ok: false,
+      status: 0,
+      fatal: true,
+      error: 'No internet connection. Please check your network and try again.',
+    }
+  }
+
   const answers = formConfig.fields.map((field, index) => ({
     questionId: field.questionId,
     answer1: String(rowValues[index] ?? ''),
   }))
 
   const nowIso = new Date().toISOString()
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
 
-  const response = await fetch(formConfig.endpoint, {
-    method: 'POST',
-    headers: {
-      accept: 'application/json',
-      'content-type': 'application/json',
-      'odata-maxverion': '4.0',
-      'odata-version': '4.0',
-      __requestverificationtoken: formConfig.requestVerificationToken,
-      'x-correlationid': crypto.randomUUID(),
-      'x-ms-form-muid': formConfig.muid,
-      'x-ms-form-request-ring': 'business',
-      'x-ms-form-request-source': 'ms-formweb',
-      'x-usersessionid': formConfig.userSessionId,
-    },
-    body: JSON.stringify({
-      startDate: nowIso,
-      submitDate: nowIso,
-      answers: JSON.stringify(answers),
-    }),
-  })
+  try {
+    const response = await fetch(formConfig.endpoint, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        'odata-maxverion': '4.0',
+        'odata-version': '4.0',
+        __requestverificationtoken: formConfig.requestVerificationToken,
+        'x-correlationid': crypto.randomUUID(),
+        'x-ms-form-muid': formConfig.muid,
+        'x-ms-form-request-ring': 'business',
+        'x-ms-form-request-source': 'ms-formweb',
+        'x-usersessionid': formConfig.userSessionId,
+      },
+      body: JSON.stringify({
+        startDate: nowIso,
+        submitDate: nowIso,
+        answers: JSON.stringify(answers),
+      }),
+    })
 
-  if (!response.ok) {
-    let message = `HTTP ${response.status}`
-    try {
-      const text = await response.text()
-      if (text) message = `${message}: ${text.slice(0, 160)}`
-    } catch {
-      // ignore body read failure
+    if (!response.ok) {
+      let detailText = ''
+      try {
+        const text = await response.text()
+        if (text) detailText = text
+      } catch {
+        // ignore body read failure
+      }
+
+      const isFatal =
+        response.status === 401 ||
+        response.status === 403 ||
+        response.status === 404
+
+      return {
+        ok: false,
+        status: response.status,
+        fatal: isFatal,
+        error: formatHttpError(response.status, detailText),
+      }
     }
-    return { ok: false, status: response.status, error: message }
-  }
 
-  return { ok: true, status: response.status }
+    return { ok: true, status: response.status, fatal: false }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      return {
+        ok: false,
+        status: 0,
+        fatal: false,
+        error: 'Request timed out after 15s. Please check your connection.',
+      }
+    }
+
+    return {
+      ok: false,
+      status: 0,
+      fatal: true,
+      error:
+        'Network error: Unable to reach the form server. Check your internet or dev proxy.',
+    }
+  } finally {
+    clearTimeout(timeoutId)
+  }
 }
