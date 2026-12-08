@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
 import ExcelUploader from './components/ExcelUploader'
-import ColumnMapping from './components/ColumnMapping'
+import ColumnMapping, { MANUAL_MAPPING_KEY } from './components/ColumnMapping'
 import UploadedFileSection from './components/UploadedFileSection'
 import CallingDataTable from './components/CallingDataTable'
 import UploadProgressBar from './components/UploadProgressBar'
@@ -230,7 +230,7 @@ function autoMapColumns(targetColumns, excelHeaders) {
   return mapping
 }
 
-function buildMappedTableData(targetColumns, rawTableData, mapping) {
+function buildMappedTableData(targetColumns, rawTableData, mapping, manualValues) {
   if (!rawTableData || targetColumns.length === 0) {
     return rawTableData
   }
@@ -246,6 +246,9 @@ function buildMappedTableData(targetColumns, rawTableData, mapping) {
     targetColumns.map((targetCol) => {
       const mappedHeader = mapping[targetCol]
       if (!mappedHeader) return ''
+      if (mappedHeader === MANUAL_MAPPING_KEY) {
+        return manualValues?.[targetCol] ?? ''
+      }
       const colIndex = headerIndexMap.get(mappedHeader)
       return colIndex !== undefined ? row[colIndex] ?? '' : ''
     })
@@ -368,6 +371,7 @@ function App() {
   const [filesByTab, setFilesByTab] = useState({})
   const [workbookByTab, setWorkbookByTab] = useState({})
   const [mappingByTab, setMappingByTab] = useState({})
+  const [manualValuesByTab, setManualValuesByTab] = useState({})
   const [uploadingTabId, setUploadingTabId] = useState(null)
   const [submittingTabId, setSubmittingTabId] = useState(null)
   const [uploadProgressByTab, setUploadProgressByTab] = useState({})
@@ -402,6 +406,7 @@ function App() {
     (currentSelectedSheet && currentWorkbook?.sheetsByName?.[currentSelectedSheet]) ||
     null
   const currentMapping = mappingByTab[currentTab.id] ?? EMPTY_OBJECT
+  const currentManualValues = manualValuesByTab[currentTab.id] ?? EMPTY_OBJECT
   const currentFormConfig = FORMS_CONFIG[currentTab.id] ?? null
   const isFormConnected = Boolean(currentFormConfig)
   const currentFormUrl = currentFormConfig?.formUrl ?? ''
@@ -412,9 +417,15 @@ function App() {
       buildMappedTableData(
         currentTargetColumns,
         currentRawTableData,
-        currentMapping
+        currentMapping,
+        currentManualValues
       ),
-    [currentTargetColumns, currentRawTableData, currentMapping]
+    [
+      currentTargetColumns,
+      currentRawTableData,
+      currentMapping,
+      currentManualValues,
+    ]
   )
 
   const handleKeyDown = (event, index) => {
@@ -431,6 +442,7 @@ function App() {
 
   const handleFileSelect = (tabId, file, parsedWorkbook) => {
     setFilesByTab((prev) => ({ ...prev, [tabId]: file }))
+    setManualValuesByTab((prev) => ({ ...prev, [tabId]: {} }))
     setUploadProgressByTab((prev) => ({ ...prev, [tabId]: 0 }))
     setProcessedByTab((prev) => ({ ...prev, [tabId]: 0 }))
     setFailedByTab((prev) => ({ ...prev, [tabId]: 0 }))
@@ -467,6 +479,7 @@ function App() {
       ...prev,
       [tabId]: autoMapColumns(targetCols, nextHeaders),
     }))
+    setManualValuesByTab((prev) => ({ ...prev, [tabId]: {} }))
     setUploadProgressByTab((prev) => ({ ...prev, [tabId]: 0 }))
     setProcessedByTab((prev) => ({ ...prev, [tabId]: 0 }))
     setFailedByTab((prev) => ({ ...prev, [tabId]: 0 }))
@@ -485,12 +498,24 @@ function App() {
     setUploadErrorByTab((prev) => ({ ...prev, [tabId]: '' }))
   }
 
+  const handleManualValueChange = (tabId, targetColumn, value) => {
+    setManualValuesByTab((prev) => ({
+      ...prev,
+      [tabId]: {
+        ...(prev[tabId] ?? {}),
+        [targetColumn]: value,
+      },
+    }))
+    setUploadErrorByTab((prev) => ({ ...prev, [tabId]: '' }))
+  }
+
   const handleClearAll = () => {
     if (isAnyUploading) return
     cancelUploadRef.current = true
     setFilesByTab({})
     setWorkbookByTab({})
     setMappingByTab({})
+    setManualValuesByTab({})
     setUploadProgressByTab({})
     setProcessedByTab({})
     setFailedByTab({})
@@ -516,7 +541,15 @@ function App() {
 
     const targetCols = TARGET_COLUMNS_BY_TAB[tabId] ?? []
     const mapping = mappingByTab[tabId] ?? {}
-    const unmappedCols = targetCols.filter((col) => !mapping[col])
+    const manualValues = manualValuesByTab[tabId] ?? {}
+    const unmappedCols = targetCols.filter((col) => {
+      const selected = mapping[col]
+      if (!selected) return true
+      if (selected === MANUAL_MAPPING_KEY) {
+        return String(manualValues[col] ?? '').trim() === ''
+      }
+      return false
+    })
     if (unmappedCols.length > 0) {
       setUploadErrorByTab((prev) => ({
         ...prev,
@@ -828,10 +861,14 @@ function App() {
               targetColumns={currentTargetColumns}
               excelHeaders={currentRawTableData?.headers ?? []}
               mapping={currentMapping}
+              manualValues={currentManualValues}
               disabled={uploadingTabId === currentTab.id}
               isLoading={uploadingTabId === currentTab.id}
               onMappingChange={(targetCol, excelHeader) =>
                 handleMappingChange(currentTab.id, targetCol, excelHeader)
+              }
+              onManualValueChange={(targetCol, value) =>
+                handleManualValueChange(currentTab.id, targetCol, value)
               }
             />
           </div>
