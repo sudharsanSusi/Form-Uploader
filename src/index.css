@@ -1,31 +1,38 @@
 :root {
-  --sidebar-bg: #0f1f3d;
-  --sidebar-active: #1d3560;
-  --sidebar-hover: rgba(255, 255, 255, 0.08);
-  --sidebar-text: #a5b4cf;
-  --sidebar-text-active: #ffffff;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-bg: rgba(255, 255, 255, 0.46);
+  --sidebar-active: rgba(255, 255, 255, 0.9);
+  --sidebar-hover: rgba(255, 255, 255, 0.52);
+  --sidebar-text: #475569;
+  --sidebar-text-active: #3730a3;
+  --sidebar-border: rgba(255, 255, 255, 0.68);
 
-  --bg: #f6f8fc;
-  --surface: #ffffff;
-  --text: #64748b;
-  --text-h: #0f172a;
-  --border: #e2e8f0;
-  --border-dashed: #cbd5e1;
+  --bg: #e8ecff;
+  --surface: rgba(255, 255, 255, 0.62);
+  --surface-strong: rgba(255, 255, 255, 0.8);
+  --text: #525b76;
+  --text-h: #1e1b4b;
+  --border: rgba(255, 255, 255, 0.78);
+  --border-subtle: rgba(165, 180, 252, 0.42);
+  --border-dashed: rgba(129, 140, 248, 0.55);
 
-  --accent: #1a6dff;
-  --accent-hover: #1558d6;
-  --accent-bg: #eff6ff;
-  --accent-border: #93c5fd;
+  --accent: #5b5ce6;
+  --accent-hover: #4338ca;
+  --accent-bg: rgba(224, 231, 255, 0.7);
+  --accent-border: rgba(129, 140, 248, 0.65);
 
   --success: #16a34a;
-  --success-bg: #ecfdf5;
+  --success-bg: rgba(220, 252, 231, 0.72);
   --danger: #ef4444;
-  --danger-bg: #fef2f2;
-  --danger-border: #fecaca;
+  --danger-bg: rgba(254, 226, 226, 0.72);
+  --danger-border: rgba(252, 165, 165, 0.65);
 
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+  --glass-blur: blur(18px);
+  --shadow-sm:
+    0 8px 24px rgba(79, 70, 229, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --shadow:
+    0 14px 36px rgba(79, 70, 229, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
   --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --heading: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -49,7 +56,13 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  background:
+    radial-gradient(circle at 12% 18%, rgba(167, 139, 250, 0.42) 0%, transparent 42%),
+    radial-gradient(circle at 86% 12%, rgba(125, 211, 252, 0.45) 0%, transparent 40%),
+    radial-gradient(circle at 82% 84%, rgba(196, 181, 253, 0.45) 0%, transparent 44%),
+    radial-gradient(circle at 18% 86%, rgba(147, 197, 253, 0.38) 0%, transparent 45%),
+    linear-gradient(135deg, #e0e7ff 0%, #ede9fe 48%, #dbeafe 100%);
+  background-attachment: fixed;
 }
 
 #root {
