@@ -5,6 +5,7 @@ import ColumnMapping from './components/ColumnMapping'
 import UploadedFileSection from './components/UploadedFileSection'
 import CallingDataTable from './components/CallingDataTable'
 import UploadProgressBar from './components/UploadProgressBar'
+import ErrorPage from './components/ErrorPage'
 import { FORMS_CONFIG, submitFormRecord } from './config/formsConfig'
 import './App.css'
 
@@ -362,6 +363,7 @@ function TabIcon({ type }) {
 }
 
 function App() {
+  const [currentPath, setCurrentPath] = useState(() => window.location.pathname)
   const [activeTab, setActiveTab] = useState(TABS[0].id)
   const [filesByTab, setFilesByTab] = useState({})
   const [workbookByTab, setWorkbookByTab] = useState({})
@@ -377,8 +379,13 @@ function App() {
   const cancelUploadRef = useRef(false)
 
   useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname)
+    }
+    window.addEventListener('popstate', handlePopState)
     return () => {
       cancelUploadRef.current = true
+      window.removeEventListener('popstate', handlePopState)
     }
   }, [])
 
@@ -567,6 +574,17 @@ function App() {
         playCompletionTone()
       }
     }
+  }
+
+  const handleBackHome = () => {
+    window.history.pushState({}, '', '/')
+    setCurrentPath('/')
+  }
+
+  if (currentPath !== '/') {
+    return (
+      <ErrorPage code={404} path={currentPath} onBackHome={handleBackHome} />
+    )
   }
 
   return (
