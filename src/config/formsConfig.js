@@ -158,7 +158,15 @@ export async function submitFormRecord(formConfig, rowValues) {
       }
     }
 
-    return { ok: true, status: response.status, fatal: false }
+    let responseId = null
+    try {
+      const data = await response.json()
+      responseId = data?.id ?? data?.Id ?? data?.d?.id ?? null
+    } catch {
+      // ignore non-JSON body
+    }
+
+    return { ok: true, status: response.status, fatal: false, responseId }
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
       return {

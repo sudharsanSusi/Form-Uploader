@@ -18,6 +18,7 @@ export default function CallingDataTable({
   title = 'FTC Calling Data Table',
   defaultColumns = DEFAULT_COLUMNS,
   tableData,
+  rowResults = {},
   isLoading,
 }) {
   const [page, setPage] = useState(1)
@@ -56,6 +57,7 @@ export default function CallingDataTable({
           <thead>
             <tr>
               <th className="row-num-col">#</th>
+              <th className="response-id-col">Response ID</th>
               {headers.map((header, colIndex) => (
                 <th key={colIndex}>{header || `Column ${colIndex + 1}`}</th>
               ))}
@@ -68,6 +70,9 @@ export default function CallingDataTable({
                   <td className="row-num-col">
                     <span className="skeleton skeleton-cell-sm" />
                   </td>
+                  <td className="response-id-col">
+                    <span className="skeleton skeleton-cell-sm" />
+                  </td>
                   {headers.map((_, colIndex) => (
                     <td key={colIndex}>
                       <span className="skeleton skeleton-cell" />
@@ -77,7 +82,7 @@ export default function CallingDataTable({
               ))
             ) : visibleRows.length === 0 ? (
               <tr>
-                <td colSpan={headers.length + 1} className="data-table-no-rows">
+                <td colSpan={headers.length + 2} className="data-table-no-rows">
                   {tableData
                     ? 'The uploaded sheet has no data rows.'
                     : 'No data yet. Upload an Excel file above to populate records.'}
@@ -85,10 +90,30 @@ export default function CallingDataTable({
               </tr>
             ) : (
               visibleRows.map((row, rowOffset) => {
-                const rowNumber = startIndex + rowOffset + 1
+                const rowIndex = startIndex + rowOffset
+                const rowNumber = rowIndex + 1
+                const rowResult = rowResults[rowIndex]
                 return (
                   <tr key={rowNumber}>
                     <td className="row-num-col">{rowNumber}</td>
+                    <td className="response-id-col">
+                      {rowResult?.status === 'success' ? (
+                        <span className="row-id-badge success">
+                          {rowResult.id !== null && rowResult.id !== undefined
+                            ? `#${rowResult.id}`
+                            : 'Submitted'}
+                        </span>
+                      ) : rowResult?.status === 'error' ? (
+                        <span
+                          className="row-id-badge error"
+                          title={rowResult.error || 'Upload failed'}
+                        >
+                          Failed
+                        </span>
+                      ) : (
+                        <span className="row-id-empty">&mdash;</span>
+                      )}
+                    </td>
                     {headers.map((_, colIndex) => (
                       <td key={colIndex}>{String(row[colIndex] ?? '')}</td>
                     ))}

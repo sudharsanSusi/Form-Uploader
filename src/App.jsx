@@ -391,6 +391,7 @@ function App() {
   const [uploadProgressByTab, setUploadProgressByTab] = useState({})
   const [processedByTab, setProcessedByTab] = useState({})
   const [failedByTab, setFailedByTab] = useState({})
+  const [rowResultsByTab, setRowResultsByTab] = useState({})
   const [uploadErrorByTab, setUploadErrorByTab] = useState({})
   const [completedByTab, setCompletedByTab] = useState({})
   const [resetVersion, setResetVersion] = useState(0)
@@ -421,6 +422,7 @@ function App() {
     null
   const currentMapping = mappingByTab[currentTab.id] ?? EMPTY_OBJECT
   const currentManualValues = manualValuesByTab[currentTab.id] ?? EMPTY_OBJECT
+  const currentRowResults = rowResultsByTab[currentTab.id] ?? EMPTY_OBJECT
   const currentFormConfig = FORMS_CONFIG[currentTab.id] ?? null
   const isFormConnected = Boolean(currentFormConfig)
   const currentFormUrl = currentFormConfig?.formUrl ?? ''
@@ -460,6 +462,7 @@ function App() {
     setUploadProgressByTab((prev) => ({ ...prev, [tabId]: 0 }))
     setProcessedByTab((prev) => ({ ...prev, [tabId]: 0 }))
     setFailedByTab((prev) => ({ ...prev, [tabId]: 0 }))
+    setRowResultsByTab((prev) => ({ ...prev, [tabId]: {} }))
     setUploadErrorByTab((prev) => ({ ...prev, [tabId]: '' }))
     setCompletedByTab((prev) => ({ ...prev, [tabId]: false }))
     if (parsedWorkbook) {
@@ -497,6 +500,7 @@ function App() {
     setUploadProgressByTab((prev) => ({ ...prev, [tabId]: 0 }))
     setProcessedByTab((prev) => ({ ...prev, [tabId]: 0 }))
     setFailedByTab((prev) => ({ ...prev, [tabId]: 0 }))
+    setRowResultsByTab((prev) => ({ ...prev, [tabId]: {} }))
     setUploadErrorByTab((prev) => ({ ...prev, [tabId]: '' }))
     setCompletedByTab((prev) => ({ ...prev, [tabId]: false }))
   }
@@ -533,6 +537,7 @@ function App() {
     setUploadProgressByTab({})
     setProcessedByTab({})
     setFailedByTab({})
+    setRowResultsByTab({})
     setUploadErrorByTab({})
     setCompletedByTab({})
     setResetVersion((prev) => prev + 1)
@@ -578,6 +583,7 @@ function App() {
     setUploadProgressByTab((prev) => ({ ...prev, [tabId]: 0 }))
     setProcessedByTab((prev) => ({ ...prev, [tabId]: 0 }))
     setFailedByTab((prev) => ({ ...prev, [tabId]: 0 }))
+    setRowResultsByTab((prev) => ({ ...prev, [tabId]: {} }))
     setUploadErrorByTab((prev) => ({ ...prev, [tabId]: '' }))
 
     let processed = 0
@@ -592,6 +598,21 @@ function App() {
       if (!result.ok) {
         failed += 1
         lastError = result.error ?? `Row ${i + 1} failed`
+        setRowResultsByTab((prev) => ({
+          ...prev,
+          [tabId]: {
+            ...(prev[tabId] ?? {}),
+            [i]: { status: 'error', error: lastError },
+          },
+        }))
+      } else {
+        setRowResultsByTab((prev) => ({
+          ...prev,
+          [tabId]: {
+            ...(prev[tabId] ?? {}),
+            [i]: { status: 'success', id: result.responseId },
+          },
+        }))
       }
 
       processed += 1
@@ -905,6 +926,7 @@ function App() {
               title={`${currentTab.label} Table`}
               defaultColumns={currentTargetColumns}
               tableData={currentMappedTableData}
+              rowResults={currentRowResults}
               isLoading={uploadingTabId === currentTab.id}
             />
           )}

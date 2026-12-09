@@ -1158,6 +1158,40 @@
     background: rgba(238, 242, 255, 0.65);
     border-right: 1px solid var(--border-subtle);
   }
+
+  .response-id-col {
+    min-width: 110px;
+    text-align: center;
+    border-right: 1px solid var(--border-subtle);
+  }
+}
+
+.row-id-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+
+  &.success {
+    color: #166534;
+    background: var(--success-bg);
+    border: 1px solid #bbf7d0;
+  }
+
+  &.error {
+    color: #b91c1c;
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+  }
+}
+
+.row-id-empty {
+  color: var(--text);
+  opacity: 0.6;
 }
 
 .data-table-pagination {
