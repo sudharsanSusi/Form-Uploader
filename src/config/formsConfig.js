@@ -16,7 +16,7 @@ export const FORMS_CONFIG = {
       { key: 'field5', column: 'Contact No', questionId: 'r0556f985afbe4fe0a937b3cd9b26f2ae' },
       { key: 'field6', column: 'Status ( Disposition )', questionId: 'r12ecbb7c17c94a5da5511d065b48aa27' },
       { key: 'field7', column: 'Remarks', questionId: 'rba0eba04a38f49babb2532e8afa9d0f7' },
-      { key: 'field8', column: 'Follow up Date', questionId: 'ra8e2fe116b03474dab59d965869f3f46' },
+      { key: 'field8', column: 'Follow up Date', questionId: 'ra8e2fe116b03474dab59d965869f3f46', type: 'date' },
       { key: 'field9', column: 'FTC EMP ID', questionId: 'r84d69e28bdbc455aa253e1034135dd42' },
     ],
   },
@@ -35,6 +35,33 @@ const HTTP_ERROR_MESSAGES = {
   429: '429 Too Many Requests — Rate limited by server. Please retry shortly.',
 }
 
+function toIsoDateOnly(rawValue) {
+  const value = String(rawValue ?? '').trim()
+  if (!value) return ''
+
+  // Already YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value
+  }
+
+  // Convert MM/DD/YYYY (or M/D/YYYY) -> YYYY-MM-DD for Microsoft Forms Date questions
+  const slashMatch = value.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/)
+  if (slashMatch) {
+    const [, mm, dd, yyyy] = slashMatch
+    return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`
+  }
+
+  const parsed = new Date(value)
+  if (!Number.isNaN(parsed.getTime())) {
+    const yyyy = parsed.getFullYear()
+    const mm = String(parsed.getMonth() + 1).padStart(2, '0')
+    const dd = String(parsed.getDate()).padStart(2, '0')
+    return `${yyyy}-${mm}-${dd}`
+  }
+
+  return value
+}
+
 function formatHttpError(status, detailText) {
   const baseMessage =
     HTTP_ERROR_MESSAGES[status] ??
@@ -43,7 +70,18 @@ function formatHttpError(status, detailText) {
       : `HTTP ${status} — Request failed.`)
 
   if (!detailText) return baseMessage
-  return `${baseMessage} (${detailText.slice(0, 120)})`
+
+  try {
+    const parsed = JSON.parse(detailText)
+    const msg = parsed?.error?.message
+    if (msg) {
+      return `${baseMessage} (${String(msg).slice(0, 350)})`
+    }
+  } catch {
+    // not JSON, fall back to raw text
+  }
+
+  return `${baseMessage} (${detailText.slice(0, 350)})`
 }
 
 export async function submitFormRecord(formConfig, rowValues) {
@@ -56,10 +94,20 @@ export async function submitFormRecord(formConfig, rowValues) {
     }
   }
 
-  const answers = formConfig.fields.map((field, index) => ({
-    questionId: field.questionId,
-    answer1: String(rowValues[index] ?? ''),
-  }))
+  const answers = []
+  for (let index = 0; index < formConfig.fields.length; index += 1) {
+    const field = formConfig.fields[index]
+    const rawValue = String(rowValues[index] ?? '').trim()
+    if (!rawValue) continue
+
+    const answer1 =
+      field.type === 'date' ? toIsoDateOnly(rawValue) : rawValue
+
+    answers.push({
+      questionId: field.questionId,
+      answer1,
+    })
+  }
 
   const nowIso = new Date().toISOString()
   const controller = new AbortController()
