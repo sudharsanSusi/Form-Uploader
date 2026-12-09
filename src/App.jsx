@@ -230,6 +230,14 @@ function autoMapColumns(targetColumns, excelHeaders) {
   return mapping
 }
 
+function normalizeGenderValue(rawValue) {
+  const trimmed = String(rawValue ?? '').trim()
+  const upper = trimmed.toUpperCase()
+  if (upper === 'F' || upper === 'FEMALE') return 'Female'
+  if (upper === 'M' || upper === 'MALE') return 'Male'
+  return rawValue
+}
+
 function buildMappedTableData(targetColumns, rawTableData, mapping, manualValues) {
   if (!rawTableData || targetColumns.length === 0) {
     return rawTableData
@@ -245,12 +253,18 @@ function buildMappedTableData(targetColumns, rawTableData, mapping, manualValues
   const mappedRows = rawTableData.rows.map((row) =>
     targetColumns.map((targetCol) => {
       const mappedHeader = mapping[targetCol]
-      if (!mappedHeader) return ''
+      let value = ''
       if (mappedHeader === MANUAL_MAPPING_KEY) {
-        return manualValues?.[targetCol] ?? ''
+        value = manualValues?.[targetCol] ?? ''
+      } else if (mappedHeader) {
+        const colIndex = headerIndexMap.get(mappedHeader)
+        value = colIndex !== undefined ? row[colIndex] ?? '' : ''
       }
-      const colIndex = headerIndexMap.get(mappedHeader)
-      return colIndex !== undefined ? row[colIndex] ?? '' : ''
+
+      if (targetCol.trim().toLowerCase() === 'gender') {
+        return normalizeGenderValue(value)
+      }
+      return value
     })
   )
 
